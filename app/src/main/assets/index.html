@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LiveTrack GPX Android</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+          <circle cx="12" cy="12" r="8"></circle>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">LIVETRACK <span class="accent">GPX</span></div>
+        <div class="brand-sub">Android Standby • 10s Intervall</div>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <label class="sim-toggle" title="GPS-Simulator (funktioniert auch im Standby)">
+        <input type="checkbox" id="simCheckbox" />
+        <span class="sim-slider"></span>
+        <span class="sim-text">Sim</span>
+      </label>
+
+      <div id="serviceBadge" class="status-badge idle">
+        <span class="dot"></span>
+        <span id="serviceBadgeText">BEREIT</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Views -->
+  <main class="main-area">
+    <!-- TAB 1: COCKPIT & STANDBY SETUP -->
+    <section id="tabCockpit" class="tab-view active">
+      <div class="scroll-pad">
+
+        <!-- Standby Protection Card -->
+        <div id="standbyCard" class="card standby-card">
+          <div class="card-head">
+            <span class="card-title">🔋 Smartphone-Standby-Schutz</span>
+            <span id="standbyPill" class="pill warn">Prüfen</span>
+          </div>
+          <p id="standbyDesc" class="card-desc">
+            Deaktiviere die Android-Akku-Optimierung für diese App, damit GPS &amp; 10s-GPX bei ausgeschaltetem Display stundenlang weiterlaufen.
+          </p>
+          <div class="standby-btns">
+            <button type="button" id="btnBatteryOpt" class="btn btn-amber btn-sm">
+              ⚡ Akku-Optimierung ausschalten
+            </button>
+            <button type="button" id="btnBgLocation" class="btn btn-secondary btn-sm">
+              📍 Standort „Immer zulassen“
+            </button>
+          </div>
+        </div>
+
+        <!-- Giant Start / Pause Card -->
+        <div class="card tracking-card">
+          <button type="button" id="btnStartPause" class="btn-giant-start">
+            <span id="startIcon">▶</span>
+            <span id="startText">TRACKING STARTEN</span>
+          </button>
+          <div class="standby-note">
+            Nach dem Start kannst du das Display sperren (Standby) – die Aufzeichnung läuft im Hintergrund weiter.
+          </div>
+
+          <!-- 10s Progress Bar -->
+          <div class="interval-box">
+            <div class="interval-top">
+              <span id="gpsStatusLabel">GPS bereit</span>
+              <strong id="countdownLabel">10s</strong>
+            </div>
+            <div class="progress-bar">
+              <div id="progressFill" class="progress-fill"></div>
+            </div>
+            <div class="sync-row">
+              <span id="syncStatusLabel">Lokal gespeichert</span>
+            </div>
+          </div>
+
+          <div id="errorAlert" class="error-box hidden"></div>
+
+          <!-- 4x Telemetry Grid -->
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-lbl">Distanz</span>
+              <strong id="valDist" class="stat-val">0.00 <small>km</small></strong>
+            </div>
+            <div class="stat-item">
+              <span class="stat-lbl">Tempo</span>
+              <strong id="valSpeed" class="stat-val">0.0 <small>km/h</small></strong>
+            </div>
+            <div class="stat-item">
+              <span class="stat-lbl">Höhe</span>
+              <strong id="valEle" class="stat-val">-- <small>m</small></strong>
+            </div>
+            <div class="stat-item">
+              <span class="stat-lbl">GPX-Punkte</span>
+              <strong id="valPts" class="stat-val">0</strong>
+            </div>
+          </div>
+
+          <!-- Quick GPX Actions -->
+          <div class="quick-actions">
+            <button type="button" id="btnSaveDownloads" class="btn btn-secondary btn-xs">⬇ Downloads</button>
+            <button type="button" id="btnShareGpx" class="btn btn-secondary btn-xs">📤 GPX teilen</button>
+            <button type="button" id="btnResetTrack" class="btn btn-ghost btn-xs">↺ Reset</button>
+          </div>
+        </div>
+
+        <!-- Participant & Render Website Settings -->
+        <div class="card profile-card">
+          <div class="card-head">
+            <span class="card-title">👤 Anmeldung &amp; Live-Website</span>
+          </div>
+
+          <div class="form-group">
+            <label for="inputName">Dein Name *</label>
+            <input type="text" id="inputName" maxlength="40" placeholder="z. B. Lukas" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="inputBib">Startnummer</label>
+              <input type="text" id="inputBib" maxlength="8" placeholder="z. B. 42" />
+            </div>
+            <div class="form-group">
+              <label>Linienfarbe</label>
+              <div id="colorSwatches" class="swatches">
+                <button type="button" class="swatch selected" data-color="#ff5a1f" style="background:#ff5a1f"></button>
+                <button type="button" class="swatch" data-color="#06b6d4" style="background:#06b6d4"></button>
+                <button type="button" class="swatch" data-color="#84cc16" style="background:#84cc16"></button>
+                <button type="button" class="swatch" data-color="#ec4899" style="background:#ec4899"></button>
+                <button type="button" class="swatch" data-color="#eab308" style="background:#eab308"></button>
+                <button type="button" class="swatch" data-color="#8b5cf6" style="background:#8b5cf6"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="inputServerUrl">Render.com Website-URL (für Live-Karte im Web)</label>
+            <input type="url" id="inputServerUrl" placeholder="https://deine-app.onrender.com" />
+            <span class="field-hint">Leer lassen für reines Offline-GPX auf dem Smartphone.</span>
+          </div>
+
+          <div class="profile-actions">
+            <button type="button" id="btnSaveProfile" class="btn btn-primary btn-sm" style="flex:1">
+              Einstellungen speichern
+            </button>
+            <button type="button" id="btnOpenWeb" class="btn btn-secondary btn-sm">
+              🌐 Website
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVE MAP -->
+    <section id="tabMap" class="tab-view">
+      <div class="map-wrap">
+        <div id="map"></div>
+        <canvas id="offlineCanvas" class="offline-canvas hidden"></canvas>
+
+        <div class="map-controls-top">
+          <div class="layer-group">
+            <button type="button" class="layer-btn active" data-layer="street">Straße</button>
+            <button type="button" class="layer-btn" data-layer="topo">Outdoor</button>
+            <button type="button" class="layer-btn" data-layer="sat">Satellit</button>
+          </div>
+          <button type="button" id="btnCenterMe" class="map-btn">🎯 Zentrieren</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LIVE GPX FILE INSPECTOR -->
+    <section id="tabGpx" class="tab-view">
+      <div class="gpx-wrap">
+        <div class="gpx-header-card">
+          <div>
+            <strong id="gpxFileTitle">LiveTrack.gpx</strong>
+            <div id="gpxFileSub" class="gpx-sub">Standard GPX 1.1 • Aktualisierung alle 10s (auch im Standby)</div>
+          </div>
+          <div class="gpx-btn-row">
+            <button type="button" id="btnSaveDownloads2" class="btn btn-primary btn-xs">⬇ In Downloads speichern</button>
+            <button type="button" id="btnShareGpx2" class="btn btn-secondary btn-xs">📤 GPX teilen (WhatsApp / Komoot / Mail)</button>
+          </div>
+        </div>
+        <pre id="gpxXmlBox" class="gpx-xml-box">&lt;?xml version="1.0" encoding="UTF-8"?&gt;</pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-target="tabCockpit">
+      <span class="nav-ico">📡</span>
+      <span>Cockpit</span>
+    </button>
+    <button type="button" class="nav-btn" data-target="tabMap">
+      <span class="nav-ico">🗺️</span>
+      <span>Live-Karte</span>
+    </button>
+    <button type="button" class="nav-btn" data-target="tabGpx">
+      <span class="nav-ico">📄</span>
+      <span>GPX-Datei</span>
+    </button>
+  </nav>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="app.js"></script>
+</body>
+</html>
